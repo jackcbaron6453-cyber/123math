@@ -1,0 +1,115 @@
+import pygame
+import random
+
+# --- 1. Setup & Constants ---
+pygame.init()
+
+SCREEN_WIDTH = 400
+SCREEN_HEIGHT = 600
+FPS = 60
+
+# Colors
+WHITE = (255, 255, 255)
+GRAY = (50, 50, 50)
+RED = (200, 0, 0)
+BLUE = (0, 0, 200)
+YELLOW = (255, 255, 0)
+
+screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+pygame.display.set_caption("Swerve through Traffic")
+clock = pygame.time.Clock()
+
+# --- 2. Game Objects ---
+player_width = 40
+player_height = 60
+player_x = (SCREEN_WIDTH // 2) - (player_width // 2)
+player_y = SCREEN_HEIGHT - 100
+player_speed = 7
+
+enemy_width = 40
+enemy_height = 60
+enemy_speed = 5
+enemies = []
+
+score = 0
+font = pygame.font.SysFont("Arial", 24)
+
+def spawn_enemy():
+    x_pos = random.randint(50, SCREEN_WIDTH - 50 - enemy_width)
+    # Ensure enemies don't overlap too much initially
+    return pygame.Rect(x_pos, -100, enemy_width, enemy_height)
+
+# --- 3. Main Game Loop ---
+running = True
+game_over = False
+
+while running:
+    screen.fill(GRAY) # Draw the road
+    
+    # Event Handling
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    if not game_over:
+        # Player Movement
+        keys = pygame.key.get_pressed()
+        if keys[pygame.K_LEFT] and player_x > 0:
+            player_x -= player_speed
+        if keys[pygame.K_RIGHT] and player_x < SCREEN_WIDTH - player_width:
+            player_x += player_speed
+
+        player_rect = pygame.Rect(player_x, player_y, player_width, player_height)
+
+        # Traffic Logic
+        if random.random() < 0.02: # Spawn chance per frame
+            enemies.append(spawn_enemy())
+
+        for enemy in enemies[:]:
+            enemy.y += enemy_speed
+            
+            # Collision Detection
+            if player_rect.colliderect(enemy):
+                game_over = True
+            
+            # Remove off-screen cars & update score
+            if enemy.y > SCREEN_HEIGHT:
+                enemies.remove(enemy)
+                score += 1
+                # Slightly increase difficulty
+                if score % 10 == 0:
+                    enemy_speed += 0.2
+
+        # --- 4. Drawing ---
+        # Draw Road Lines
+        pygame.draw.rect(screen, YELLOW, (SCREEN_WIDTH//2 - 5, 0, 10, SCREEN_HEIGHT))
+        
+        # Draw Player
+        pygame.draw.rect(screen, BLUE, player_rect)
+        
+        # Draw Enemies
+        for enemy in enemies:
+            pygame.draw.rect(screen, RED, enemy)
+
+        # Draw Score
+        score_text = font.render(f"Score: {score}", True, WHITE)
+        screen.blit(score_text, (10, 10))
+
+    else:
+        # Game Over Screen
+        msg = font.render("GAME OVER! Press R to Restart", True, WHITE)
+        screen.blit(msg, (SCREEN_WIDTH // 2 - 120, SCREEN_HEIGHT // 2))
+        
+        keys = pygame.key.get_pressed()
+        if keys[pygame.K_r]:
+            # Reset Game
+            game_over = False
+            enemies = []
+            score = 0
+            enemy_speed = 5
+            player_x = (SCREEN_WIDTH // 2) - (player_width // 2)
+
+    pygame.display.flip()
+    clock.tick(FPS)
+
+pygame.quit()
